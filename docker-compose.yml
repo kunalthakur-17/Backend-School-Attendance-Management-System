@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: edutrack
+      POSTGRES_PASSWORD: edutrack_password
+      POSTGRES_DB: school_attendance
+    ports:
+      - "5432:5432"
+    volumes:
+      - backend_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edutrack -d school_attendance"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://edutrack:edutrack_password@db:5432/school_attendance
+      SECRET_KEY: change-me-in-production-secret-key
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  backend_pgdata:
